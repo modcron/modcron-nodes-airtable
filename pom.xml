@@ -5,7 +5,7 @@
   <groupId>com.modcron</groupId>
   <!-- The plugin id (Modcron-Plugin-Id) is this artifact id: permanent. -->
   <artifactId>modcron-nodes-airtable</artifactId>
-  <version>0.1.0</version>
+  <version>0.1.1-SNAPSHOT</version>
   <name>Modcron Airtable nodes</name>
   <description>Airtable nodes for Modcron: Airtable In (new and changed records of a table) and Airtable (list, get, create, update and delete records).</description>
   <url>https://github.com/modcron/modcron-nodes-airtable</url>
