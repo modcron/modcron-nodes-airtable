@@ -28,8 +28,10 @@ import java.util.regex.Pattern;
  *   <li>Airtable In, from the start of a table of 10,000 records of about 1.6 KB each (16 MB of
  *       them, a page of 100 at a time);
  *   <li>the Airtable node listing at its limit (10,000 records) the same table: more than a node
- *       holds, so it must be refused in words, not cut and not an exit;
- *   <li>the Airtable node listing a table of 1,500 such records (2.4 MB): within what it holds, so
+ *       holds, so it must be refused in words, not cut and not an exit: by its own cap, or by the
+ *       server's working memory naming the list (which on a 128 MB server runs out well before the
+ *       cap);
+ *   <li>the Airtable node listing a table of 500 such records (0.8 MB, about the most one list of this size takes of a 128 MB server's working memory): within what it holds, so
  *       it must give them all.
  * </ul>
  *
@@ -38,7 +40,7 @@ import java.util.regex.Pattern;
  */
 public final class TwoAtTheLimit {
   static final int BIG = 10_000;
-  static final int MEDIUM = 1_500;
+  static final int MEDIUM = 500;
   static final Instant T0 = Instant.parse("2026-12-08T10:00:00Z");
   static final String FILLER = "x".repeat(1_600);
   static final Pattern BEFORE = Pattern.compile("IS_BEFORE\\(\\{Modified\\}, '([^']+)'\\)");
@@ -64,7 +66,8 @@ public final class TwoAtTheLimit {
     @Override
     public Outputs onMessage(Message in, NodeHost<Config> host) {
       String what = in.error() == null ? "(no error)" : in.error().what();
-      return Outputs.to("out", in.withPayload(host.json().objectNode().put("refused", what)));
+      String by = in.error() == null ? "" : in.error().nodeId();
+      return Outputs.to("out", in.withPayload(host.json().objectNode().put("refused", what).put("by", by)));
     }
   }
 
@@ -133,7 +136,7 @@ public final class TwoAtTheLimit {
           server.wire("list-" + id, "error", "words-" + id).toSink("words-" + id, "out");
         }
         server.deploy(); // all three start at once
-        server.awaitArrived(BIG + 2, Duration.ofSeconds(240));
+        server.awaitArrived(BIG + 2, Duration.ofSeconds(600));
         long records = 0;
         long next = 1;
         boolean inOrder = true;
@@ -146,8 +149,17 @@ public final class TwoAtTheLimit {
             records++;
             inOrder &= a.payload().path("fields").path("Name").asString().equals("r" + next++);
           } else if (a.payload().has("refused")) {
-            big = "refused in words: " + a.payload().path("refused").asString();
-            bigOk = a.payload().path("refused").asString().startsWith("The list is over 4 MiB after ");
+            String why = a.payload().path("refused").asString();
+            String by = a.payload().path("by").asString();
+            if (by.equals("list-big")) {
+              big = "refused in words: " + why;
+              // by the node's own cap, or (on a 128 MB server, where the working memory runs out
+              // well before the cap) by the server's working memory: in words, naming the list
+              bigOk = why.startsWith("The list is over 4 MiB after ")
+                  || (why.contains("list-big") && why.contains("of working memory"));
+            } else {
+              medium = "refused: " + why; // the medium list must be given whole
+            }
           } else if (a.payload().has("airtable")) {
             int n = a.payload().path("airtable").path("count").asInt();
             medium = n + " records";

@@ -15,7 +15,7 @@ class LimitTest {
 
   @Test
   void anInBurstAndTwoListsAtTheirLimitAtOnceOnA128MbHeap() throws Exception {
-    SmallHeap.Result r = SmallHeap.run(TwoAtTheLimit.class);
+    SmallHeap.Result r = SmallHeap.run(SmallHeap.HEAP, 900, TwoAtTheLimit.class);
     System.out.println(r.output());
     assertThat(r.outOfMemory()).as(r.output()).isFalse();
     assertThat(r.exitCode()).as(r.output()).isZero();

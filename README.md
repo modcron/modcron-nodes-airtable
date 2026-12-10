@@ -58,7 +58,7 @@ One Modcron message per record that is **new or changed**, found by polling (Air
 
 | Operation | What it does |
 |---|---|
-| list records | the records of a table, from a *View*, filtered by a *Filter formula*, with chosen *Fields*, *Sort*ed; follows Airtable's pages (100 a page) up to *Most records* (default 100, at most 10,000). Result: `{records, count, truncated}`; `truncated` is `true` only when *Most records* was reached and Airtable had more, and `false` when the list is whole. A list over about 4 MiB is refused in words, never cut. A list is held three times over in working memory while it is gathered, so two lists of about 3 MB at once may not both fit a 128 MB server's share: the second is refused in words (or waits), never an exit. |
+| list records | the records of a table, from a *View*, filtered by a *Filter formula*, with chosen *Fields*, *Sort*ed; follows Airtable's pages (100 a page) up to *Most records* (default 100, at most 10,000). Result: `{records, count, truncated}`; `truncated` is `true` only when *Most records* was reached and Airtable had more, and `false` when the list is whole. A list over about 4 MiB is refused in words, never cut. A list is held under the server's working memory while it is gathered, about twelve times its JSON text, so on a 128 MB server (16 MiB of working memory) a list of more than about 1 MB of JSON text is refused by the server's working memory, well before the 4 MiB cap, in words naming the node and the list; two lists at once may not both fit: the second is refused in words (or waits). Never cut, never an exit. |
 | get record | one record by *Record id* (default `{{payload.id}}`) |
 | create records | from the fields at *Records from* (default `payload.fields`): an object (one record) or a list of objects |
 | update records | only the fields given are changed (Airtable's PATCH): one record (*Record id* and an object of fields) or a list of `{id, fields}` |
@@ -89,7 +89,7 @@ The tests use a stand-in written from Airtable's documentation, so these points 
 
 ## Tests
 
-`mvn verify` runs, against a stand-in Airtable API (never the real one): paging, filter, view, sort and fields; batches of 10 and their failures; 429 (waited out, whole base held) and 5xx; a dropped connection (no resend of a create, a retried read); every field type round trip; the rate gate; the saved place over a restart, ties in one millisecond, late changes, a place saved by an earlier version, the kit's poller matrix; and the **limit test** on a 128 MB heap (`-Xmx128m -XX:+ExitOnOutOfMemoryError`, working memory sized as a server sizes it): Airtable In reading 10,000 records while a list of 10,000 (refused in words) and a list of 1,500 (given) run at once. None ends in an exit.
+`mvn verify` runs, against a stand-in Airtable API (never the real one): paging, filter, view, sort and fields; batches of 10 and their failures; 429 (waited out, whole base held) and 5xx; a dropped connection (no resend of a create, a retried read); every field type round trip; the rate gate; the saved place over a restart, ties in one millisecond, late changes, a place saved by an earlier version, the kit's poller matrix; and the **limit test** on a 128 MB heap (`-Xmx128m -XX:+ExitOnOutOfMemoryError`, working memory sized as a server sizes it): Airtable In reading 10,000 records while a list of 10,000 (refused in words: by its own cap or by the server's working memory, naming the list) and a list of 500 (given) run at once. None ends in an exit.
 
 ## Licence
 
