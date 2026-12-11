@@ -22,7 +22,7 @@ Make a **personal access token** at [airtable.com/create/tokens](https://airtabl
 
 | Field | Meaning |
 |---|---|
-| Personal access token | `pat…`. A secret field: kept in the secrets store, never shown again, never in a log line, an error, an alarm or a Modcron message. A new token is used from the next poll or message on, with no reset. Airtable's old API keys (`key…`) no longer work, and the error says so. |
+| Personal access token | `pat…`. A secret field: kept in the server's encrypted secrets file, never shown again, never in a log line, an error, an alarm or a Modcron message. A new token is used from the next poll or message on, with no reset. Airtable's old API keys (`key…`) no longer work, and the error says so. |
 | API server | `https://api.airtable.com` unless something stands in front of it |
 
 Each node checks the token with Airtable's `whoami` when it starts. A refused token raises the node's alarm.
