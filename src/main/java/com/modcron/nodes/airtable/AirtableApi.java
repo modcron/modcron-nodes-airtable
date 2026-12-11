@@ -298,7 +298,16 @@ final class AirtableApi implements AutoCloseable {
 
   /** One page of records: {records: [...], offset?}. */
   JsonNode list(String base, String table, List<String[]> params) throws NodeError {
-    return call(KitRequest.get(tablePath(base, table) + query(params)), base);
+    return list(base, table, params, false);
+  }
+
+  /** As above; {@code holding}: the caller holds the records it has gathered, so the read never waits for working memory. */
+  JsonNode list(String base, String table, List<String[]> params, boolean holding) throws NodeError {
+    KitRequest r = KitRequest.get(tablePath(base, table) + query(params));
+    if (holding) {
+      r.holding();
+    }
+    return call(r, base);
   }
 
   /**
@@ -309,6 +318,18 @@ final class AirtableApi implements AutoCloseable {
    */
   JsonNode listPage(String base, String table, List<String[]> fixed, String offset, int[] size)
       throws NodeError {
+    return listPage(base, table, fixed, offset, size, false);
+  }
+
+  /**
+   * As above; {@code holding}: the caller holds the records gathered so far, so the read never waits
+   * for working memory (two lists each holding records and waiting for the other's would stall for
+   * the whole time limit): when there is no room it is asked again for half as many, and at one
+   * record the server's refusal ({@code Overloaded}) is the caller's to put in words.
+   */
+  JsonNode listPage(
+      String base, String table, List<String[]> fixed, String offset, int[] size, boolean holding)
+      throws NodeError {
     while (true) {
       List<String[]> params = new ArrayList<>(fixed);
       params.add(new String[] {"pageSize", Integer.toString(size[0])});
@@ -316,7 +337,12 @@ final class AirtableApi implements AutoCloseable {
         params.add(new String[] {"offset", offset});
       }
       try {
-        return list(base, table, params);
+        return list(base, table, params, holding);
+      } catch (com.modcron.node.Overloaded busy) {
+        if (!holding || size[0] <= 1) {
+          throw busy;
+        }
+        size[0] = Math.max(1, size[0] / 2);
       } catch (com.modcron.kit.CallFailed f) {
         if (f.kind() != com.modcron.kit.CallFailed.Kind.TOO_LARGE) {
           throw f;
