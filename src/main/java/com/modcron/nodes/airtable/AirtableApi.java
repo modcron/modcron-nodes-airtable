@@ -44,13 +44,11 @@ final class AirtableApi implements AutoCloseable {
 
   private final KitHttp http;
   private final AirtableAccount settings; // what it was made from: the token and the API server
-  private final Sleeper waits;
   private final Map<String, String> bases = new ConcurrentHashMap<>(); // name -> id, once found
 
-  private AirtableApi(KitHttp http, AirtableAccount settings, Sleeper waits) {
+  private AirtableApi(KitHttp http, AirtableAccount settings) {
     this.http = http;
     this.settings = settings;
-    this.waits = waits;
   }
 
   /**
@@ -148,7 +146,16 @@ final class AirtableApi implements AutoCloseable {
       kit.waits(waits);
     }
     Sleeper turn = waits != null ? waits : host::sleep;
-    return new AirtableApi(kit.build(), a, turn);
+    // every try of a call takes the base's turn, the first and each one sent again after a 429 or a
+    // lost answer: Airtable counts the calls that arrive, not the calls that were meant
+    kit.beforeTry(
+        (request, attempt) -> {
+          Gate gate = CALLING.get();
+          if (gate != null) {
+            gate.pass(turn);
+          }
+        });
+    return new AirtableApi(kit.build(), a);
   }
 
   /** The gate of the call this thread is making, so a 429 answered to it holds the whole base. */
@@ -383,16 +390,9 @@ final class AirtableApi implements AutoCloseable {
     return call(KitRequest.delete(tablePath(base, table) + query(params)), base);
   }
 
-  /** Takes the base's turn, makes the call, and returns the answer's JSON. */
+  /** Makes the call, each try at the base's turn, and returns the answer's JSON. */
   private JsonNode call(KitRequest r, String base) throws NodeError {
     Gate gate = base == null ? null : Gate.of(base);
-    try {
-      if (gate != null) {
-        gate.pass(waits);
-      }
-    } catch (InterruptedException stopped) {
-      throw new NodeError("Stopped while waiting for the turn at Airtable's rate limit (5 requests a second to a base)");
-    }
     CALLING.set(gate);
     try (KitAnswer a = http.send(r)) {
       return a.json();

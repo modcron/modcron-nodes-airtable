@@ -146,8 +146,17 @@ final class FakeAirtable implements AutoCloseable {
   /** How long a base is blocked after its rate limit was passed (30 s as Airtable says). */
   volatile long penaltyMillis = 30_000;
 
+  /** The clock that stamps each request: a test that moves the gate's clock by hand moves this one too. */
+  volatile java.util.function.LongSupplier arrival = System::nanoTime;
+
   /** Whether the stand-in enforces the rate limit (a test of the limit counts instead). */
   volatile boolean enforceRate = true;
+
+  /** The token this Airtable accepts: a test that changes the service's token changes it too. */
+  volatile String accepted = TOKEN;
+
+  /** The Authorization header of every request, in order. */
+  final java.util.List<String> auths = new java.util.concurrent.CopyOnWriteArrayList<>();
 
   /** Whether the formula compares times to the second, as a coarse Airtable might. */
   volatile boolean timesToTheSecond = true;
@@ -272,9 +281,10 @@ final class FakeAirtable implements AutoCloseable {
             x.getRequestURI().getRawPath(),
             x.getRequestURI().getRawQuery() == null ? "" : x.getRequestURI().getRawQuery(),
             new String(body, StandardCharsets.UTF_8),
-            System.nanoTime());
+            arrival.getAsLong());
     seen.add(s);
     String auth = x.getRequestHeaders().getFirst("Authorization");
+    auths.add(auth);
     Reply r;
     try {
       r = handle(s, auth);
@@ -301,7 +311,7 @@ final class FakeAirtable implements AutoCloseable {
     if (!faults.isEmpty() && !s.path().startsWith("/v0/meta/")) {
       return faults.poll();
     }
-    if (!("Bearer " + TOKEN).equals(auth)) {
+    if (!("Bearer " + accepted).equals(auth)) {
       return Reply.error(401, "AUTHENTICATION_REQUIRED", "Authentication required");
     }
     String[] p = s.path().substring(1).split("/");

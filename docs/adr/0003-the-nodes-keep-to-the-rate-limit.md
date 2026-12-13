@@ -12,4 +12,4 @@ the wait said in the node log. Rejected: one gate per node (two nodes would pass
 
 **Consequences:** 12 calls to one base take about 2.5 s. Programs outside Modcron that use the same base are not seen by
 the gate, so a 429 can still come, and is waited out.
-The kit's own tries after a 429 or a 5xx inside one call do not take a turn again, so a try can land beside the gate's turns, for example when a hold ends; Airtable's 429 is then waited out again.
+The kit's own tries after a 429 or a 5xx inside one call take a turn again too (the gate is taken in the kit's hook that runs before every try), so a try never lands beside the gate's turns.

@@ -38,6 +38,7 @@ final class Gate {
   private long nextTurn; // guarded by this
   private long lastUsed; // guarded by this
   private boolean fresh = true;
+  private int passed; // guarded by this
 
   /** The gate of a base (by its id). */
   static Gate of(String base) {
@@ -64,10 +65,16 @@ final class Gate {
       wait = nextTurn - now;
       nextTurn += SPACING_NANOS;
       lastUsed = now;
+      passed++;
     }
     if (wait > 0) {
       waits.sleep(Duration.ofNanos(wait));
     }
+  }
+
+  /** How many turns this gate has handed out: for tests. */
+  synchronized int passes() {
+    return passed;
   }
 
   /** Airtable said 429: no turn for this long (its 30 s), for every node using the base. */

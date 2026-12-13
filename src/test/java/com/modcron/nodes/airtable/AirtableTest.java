@@ -21,9 +21,13 @@ class AirtableTest {
   FakeAirtable air;
   FakeAirtable.Table tasks;
 
+  /** The gates' clock: moved with the node's waits, which the harness lets go as it is told. */
+  final java.util.concurrent.atomic.AtomicLong gateNow = new java.util.concurrent.atomic.AtomicLong();
+
   @BeforeEach
   void up() throws Exception {
     Gate.reset();
+    Gate.clock = gateNow::get;
     air = FakeAirtable.start();
     air.enforceRate = false; // the tests of the rate limit turn it on
     tasks = air.table("Tasks", "Name", "singleLineText", "Status", "singleSelect", "Hours", "number");
@@ -32,6 +36,7 @@ class AirtableTest {
 
   @AfterEach
   void down() {
+    Gate.clock = System::nanoTime;
     air.close();
   }
 
@@ -514,9 +519,27 @@ class AirtableTest {
       h.send("{}");
       Rounds.until(() -> h.log().stream().anyMatch(l -> l.contains("429") && l.contains("waiting 30 s")));
       assertThat(lists()).hasSize(1); // it is waiting
+      gateNow.addAndGet(Duration.ofSeconds(31).toNanos());
       h.advance(Duration.ofSeconds(30));
       assertThat(result(h.next("out")).path("count").asInt()).isEqualTo(3);
       assertThat(lists()).hasSize(2);
+    }
+  }
+
+  @Test
+  void aCallTriedAgainTakesTheBasesTurnForEachTry() throws Exception {
+    fill(3);
+    air.failNext(FakeAirtable.Reply.rateLimit());
+    try (NodeHarness h = Rig.node(air, Map.of("table", "Tasks")).start()) {
+      h.send("{}");
+      Rounds.until(() -> h.log().stream().anyMatch(l -> l.contains("429") && l.contains("waiting 30 s")));
+      assertThat(Gate.of(FakeAirtable.BASE).passes()).isEqualTo(1); // the first try took its turn
+      gateNow.addAndGet(Duration.ofSeconds(31).toNanos());
+      h.advance(Duration.ofSeconds(30));
+      assertThat(result(h.next("out")).path("count").asInt()).isEqualTo(3);
+      // a 429 then a 200: two tries, two turns (the second try used to go past the gate)
+      assertThat(lists()).hasSize(2);
+      assertThat(Gate.of(FakeAirtable.BASE).passes()).isEqualTo(2);
     }
   }
 
@@ -665,6 +688,7 @@ class AirtableTest {
       b.send("{}"); // the base is on hold: b does not walk into the limit too
       Thread.sleep(500);
       assertThat(lists()).hasSize(asked);
+      gateNow.addAndGet(Duration.ofSeconds(31).toNanos());
       a.advance(Duration.ofSeconds(30));
       b.advance(Duration.ofSeconds(30));
       assertThat(result(a.next("out")).path("count").asInt()).isEqualTo(1);
