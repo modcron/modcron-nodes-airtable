@@ -119,7 +119,7 @@ public final class TwoAtTheLimit {
       fake.on("GET", base + "/Big", s -> page(s, BIG));
       fake.on("GET", base + "/Medium", s -> page(s, MEDIUM));
       try (SmallServer server = SmallServer.start(AirtableIn.class, Airtable.class, AirtableAccount.class, Once.class, Words.class)) {
-        System.out.println("Working memory: " + (server.workBytes() >> 20) + " MiB");
+        System.out.println("Working memory: " + (server.workBytes() >> 20) + " MB");
         server.service("acct", new AirtableAccount(FakeAirtable.TOKEN, fake.base()));
         server.node(
                 "in",

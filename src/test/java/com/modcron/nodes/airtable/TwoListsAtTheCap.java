@@ -45,7 +45,7 @@ public final class TwoListsAtTheCap {
       fake.on("GET", base + "/T0", s -> TwoAtTheLimit.page(s, records));
       fake.on("GET", base + "/T1", s -> TwoAtTheLimit.page(s, records));
       try (SmallServer server = SmallServer.start(Airtable.class, AirtableAccount.class, TwoAtTheLimit.Once.class, TwoAtTheLimit.Words.class)) {
-        System.out.println("Working memory: " + (server.workBytes() >> 20) + " MiB");
+        System.out.println("Working memory: " + (server.workBytes() >> 20) + " MB");
         server.service("acct", new AirtableAccount(FakeAirtable.TOKEN, fake.base()));
         for (String t : new String[] {"T0", "T1"}) {
           server.node("once-" + t, "airtable-limit-once", Map.of());
