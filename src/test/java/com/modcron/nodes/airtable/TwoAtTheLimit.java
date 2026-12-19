@@ -175,7 +175,7 @@ public final class TwoAtTheLimit {
               big = "refused in words: " + why;
               // by the node's own cap, or (on a 128 MB server, where the working memory runs out
               // well before the cap) by the server's working memory: in words, naming the list
-              bigOk = why.startsWith("The list is over 4 MiB after ")
+              bigOk = why.startsWith("The list is over 4 MB after ")
                   || (why.contains("list-big") && why.contains("of working memory"));
             } else {
               medium = "refused in words: " + why;

@@ -68,7 +68,7 @@ public final class TwoListsAtTheCap {
             String why = p.path("refused").asString();
             System.out.println("refused in words: " + why);
             refused++;
-            fine &= why.contains("working memory") || why.startsWith("The list is over 4 MiB after ");
+            fine &= why.contains("working memory") || why.startsWith("The list is over 4 MB after ");
           } else if (p.has("airtable")) {
             int n = p.path("airtable").path("count").asInt();
             System.out.println("gave " + n + " records");

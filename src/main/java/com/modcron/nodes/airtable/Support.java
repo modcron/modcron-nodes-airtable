@@ -112,6 +112,6 @@ final class Support {
   /** Bytes as MiB in words, such as "8 MiB" or "8.5 MiB". */
   static String mib(long bytes) {
     double m = bytes / (1024.0 * 1024.0);
-    return (m == Math.rint(m) ? String.valueOf((long) m) : String.format("%.1f", m)) + " MiB";
+    return (m == Math.rint(m) ? String.valueOf((long) m) : String.format("%.1f", m)) + " MB";
   }
 }

@@ -158,7 +158,7 @@ class AirtableTest {
     try (NodeHarness h = Rig.node(air, Map.of("table", "Tasks", "maxRecords", 1000)).start()) {
       h.send("{}");
       assertThat(h.nextError().error().what())
-          .startsWith("The list is over 4 MiB after ")
+          .startsWith("The list is over 4 MB after ")
           .contains("ask for fewer records (Most records), fewer fields (Fields)");
     }
   }

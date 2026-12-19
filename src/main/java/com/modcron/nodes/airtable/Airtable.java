@@ -177,7 +177,7 @@ public class Airtable implements ProcessNode<Airtable.Config> {
               help =
                   "The most records to list, 1 to 10,000 (Airtable gives 100 a page and the node follows"
                       + " the pages). If Airtable has more than that, the result says truncated: true (only then; a whole list says false). The records are held in"
-                      + " the server's working memory: a list over about 4 MiB is refused in words (ask for"
+                      + " the server's working memory: a list over about 4 MB is refused in words (ask for"
                       + " fewer records or fewer fields), never cut.")
           Integer maxRecords,
       @Field(
