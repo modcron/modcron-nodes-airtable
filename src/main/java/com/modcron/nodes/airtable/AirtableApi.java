@@ -356,9 +356,8 @@ final class AirtableApi implements AutoCloseable {
         }
         if (size[0] <= 1) {
           throw new NodeError(
-              "A single record is larger than the answer cap ("
-                  + Support.mib(KitHttp.DEFAULT_ANSWER_CAP)
-                  + "): ask for fewer fields (a record's long texts and attachments make it large)",
+              "A single record cannot be read now: it needs more working memory than the server can give."
+                  + " Ask for fewer fields (a record's long texts and attachments make it large), or try again later",
               f);
         }
         size[0] = Math.max(1, size[0] / 2);
