@@ -619,13 +619,41 @@ class AirtableTest {
   }
 
   @Test
-  void aCreateWhoseAnswerIsTooLargeToReadSaysItMayHaveBeenCarriedOutAndIsNotSentAgain() {
-    air.failNext(new FakeAirtable.Reply(200, "{\"records\":[\"" + "x".repeat(11 * 1024 * 1024) + "\"]}", false, Map.of()));
-    int before = air.requests("POST").size();
-    try (NodeHarness h = Rig.node(air, Map.of("operation", "create records", "table", "Tasks")).start()) {
-      h.send("{\"fields\":{\"Name\":\"once\"}}");
-      assertThat(h.nextError().error().what()).contains("may have been carried out").contains("check before sending it again");
-      assertThat(air.requests("POST").size() - before).isEqualTo(1);
+  void aCreateWhoseAnswerIsTooLargeToReadSaysItMayHaveBeenCarriedOutAndIsNotSentAgain() throws Exception {
+    // an answer that says it is 3 GB long: more than a client reads, so it cannot be read, after the request was sent
+    java.util.concurrent.atomic.AtomicInteger posts = new java.util.concurrent.atomic.AtomicInteger();
+    com.sun.net.httpserver.HttpServer server =
+        com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress(java.net.InetAddress.getLoopbackAddress(), 0), 0);
+    server.createContext("/", x -> {
+      if (x.getRequestMethod().equals("POST")) {
+        posts.incrementAndGet();
+      }
+      x.getRequestBody().readAllBytes();
+      x.getResponseHeaders().add("Content-Type", "application/json");
+      x.sendResponseHeaders(200, 3_000_000_000L);
+      try {
+        x.getResponseBody().write('{');
+        x.getResponseBody().flush();
+        Thread.sleep(50);
+      } catch (Exception e) {
+        // the client gave up
+      }
+      x.close();
+    });
+    server.start();
+    try {
+      var account = new AirtableAccount(FakeAirtable.TOKEN, "http://127.0.0.1:" + server.getAddress().getPort());
+      try (NodeHarness h =
+          NodeHarness.of(Airtable.class)
+              .config(Map.of("account", "acct", "base", FakeAirtable.BASE, "operation", "create records", "table", "Tasks"))
+              .service("acct", account)
+              .start()) {
+        h.send("{\"fields\":{\"Name\":\"once\"}}");
+        assertThat(h.nextError().error().what()).contains("may have been carried out").contains("check before sending it again");
+        assertThat(posts.get()).isEqualTo(1);
+      }
+    } finally {
+      server.stop(0);
     }
   }
 
