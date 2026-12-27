@@ -371,7 +371,7 @@ final class FakeAirtable implements AutoCloseable {
       Rec r = t.records.get(p[3]);
       return r == null || r.hidden
           ? Reply.json(404, F.objectNode().put("error", "NOT_FOUND"))
-          : Reply.json(200, view(t, r, null));
+          : Reply.json(200, view(r, null));
     }
     return Reply.json(404, F.objectNode().put("error", "NOT_FOUND"));
   }
@@ -401,7 +401,7 @@ final class FakeAirtable implements AutoCloseable {
 
   // ---------------------------------------------------------------- records
 
-  private ObjectNode view(Table t, Rec r, List<String> only) {
+  private ObjectNode view(Rec r, List<String> only) {
     ObjectNode o = F.objectNode();
     o.put("id", r.id);
     o.put("createdTime", TIME.format(r.created));
@@ -466,7 +466,7 @@ final class FakeAirtable implements AutoCloseable {
     ArrayNode a = o.putArray("records");
     int end = Math.min(rows.size(), Math.min(from + pageSize, max));
     for (int i = from; i < end; i++) {
-      a.add(view(t, rows.get(i), only));
+      a.add(view(rows.get(i), only));
     }
     if (end < rows.size() && end < max) {
       o.put("offset", "itr" + end);
@@ -497,7 +497,7 @@ final class FakeAirtable implements AutoCloseable {
     List<Rec> made = new ArrayList<>();
     for (JsonNode spec : specs) {
       Rec r = new Rec("rec" + String.format("%014d", ids.incrementAndGet()), clock);
-      Reply bad = tryStore(t, r, spec.path("fields"), typecast, false);
+      Reply bad = tryStore(t, r, spec.path("fields"), typecast);
       if (bad != null) {
         return bad; // nothing of this request is made
       }
@@ -507,7 +507,7 @@ final class FakeAirtable implements AutoCloseable {
     for (Rec r : made) {
       t.records.put(r.id, r);
       stamp(t, r);
-      out.add(view(t, r, null));
+      out.add(view(r, null));
     }
     return Reply.json(200, b.has("records") ? F.objectNode().<ObjectNode>set("records", out) : (ObjectNode) out.get(0));
   }
@@ -532,7 +532,7 @@ final class FakeAirtable implements AutoCloseable {
       ObjectNode copy = (ObjectNode) JSON.readTree(r.fields.toString());
       Rec probe = new Rec(r.id, r.created);
       probe.fields.setAll(copy);
-      Reply bad = tryStore(t, probe, spec.path("fields"), typecast, true);
+      Reply bad = tryStore(t, probe, spec.path("fields"), typecast);
       if (bad != null) {
         return bad;
       }
@@ -544,7 +544,7 @@ final class FakeAirtable implements AutoCloseable {
       e.getKey().fields.setAll(e.getValue());
       stamp(t, e.getKey());
       done.add(e.getKey());
-      out.add(view(t, e.getKey(), null));
+      out.add(view(e.getKey(), null));
     }
     return Reply.json(200, F.objectNode().<ObjectNode>set("records", out));
   }
@@ -568,7 +568,7 @@ final class FakeAirtable implements AutoCloseable {
   }
 
   /** Stores the fields in the record; a refusal as Airtable words it, or null. */
-  private Reply tryStore(Table t, Rec r, JsonNode fields, boolean typecast, boolean patch) {
+  private Reply tryStore(Table t, Rec r, JsonNode fields, boolean typecast) {
     List<String> newChoices = new ArrayList<>();
     for (var e : fields.properties()) {
       FieldDef d = t.fields.get(e.getKey());
@@ -603,7 +603,7 @@ final class FakeAirtable implements AutoCloseable {
   }
 
   private void store(Table t, Rec r, JsonNode fields, boolean typecast) {
-    Reply bad = tryStore(t, r, fields, typecast, false);
+    Reply bad = tryStore(t, r, fields, typecast);
     if (bad != null) {
       throw new IllegalArgumentException(bad.body());
     }

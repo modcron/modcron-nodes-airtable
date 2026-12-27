@@ -515,7 +515,7 @@ public class Airtable implements ProcessNode<Airtable.Config> {
       } catch (NodeError e) {
         // the kit says whether a sent request that is not safe to repeat got no readable answer
         boolean lost = e instanceof CallFailed f && f.mayHaveBeenCarriedOut();
-        throw failed(e, lost, op, past, items.size(), done, b, batches, batch);
+        throw failed(e, lost, past, items.size(), done, b, batch);
       }
     }
     ObjectNode result = Support.F.objectNode();
@@ -528,12 +528,10 @@ public class Airtable implements ProcessNode<Airtable.Config> {
   private NodeError failed(
       NodeError e,
       boolean unsure,
-      String op,
       String past,
       int total,
       int done,
       int index,
-      List<List<JsonNode>> batches,
       List<JsonNode> batch) {
     if (total <= AirtableApi.BATCH) {
       if (!unsure || (e.getMessage() != null && e.getMessage().contains("check before sending it again"))) {
