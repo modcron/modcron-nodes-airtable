@@ -16,6 +16,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 /** The kit's poller matrix against Airtable In: outage, refused sign-in, stuck, disabled, upgrade. */
@@ -42,6 +43,13 @@ class PollerMatrixTest {
       return Answer.dropped();
     }
     return Answer.status(r.status(), r.body()).header("Content-Type", "application/json");
+  }
+
+  @AfterEach
+  void noTurnsLeftAhead() {
+    // the matrix's waits never wait, yet each call still moves the shared gate's next turn on: left
+    // as it is, a later class's node in this JVM would really wait out those turns
+    Gate.reset();
   }
 
   @Test

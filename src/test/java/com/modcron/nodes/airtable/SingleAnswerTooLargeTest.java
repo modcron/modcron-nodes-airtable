@@ -8,10 +8,18 @@ import com.sun.net.httpserver.HttpServer;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.util.Map;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /** A single record that cannot be read is said in words that quote no answer cap. */
 class SingleAnswerTooLargeTest {
+
+  @BeforeEach
+  void freshGate() {
+    // the gate is shared by every test class in this JVM: an earlier class's turns would make this
+    // call wait longer than the test waits for its error
+    Gate.reset();
+  }
 
   @Test
   void aSingleRecordTooLargeToReadIsSaidWithoutAnAnswerCapFigure() throws Exception {
