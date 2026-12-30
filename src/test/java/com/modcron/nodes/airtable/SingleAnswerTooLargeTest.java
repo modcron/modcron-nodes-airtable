@@ -36,8 +36,8 @@ class SingleAnswerTooLargeTest {
         h.send("{}");
         String what = h.nextError().error().what();
         assertThat(what)
-            .contains("A single record cannot be read. The answer from Airtable is larger than " + (AirtableApi.ANSWER_STOP_BYTES >> 20) + " MB")
-            .contains("Ask for fewer fields (a record's long texts and attachments make it large)");
+            .contains("a single record cannot be read (its long texts and attachments make it large). The answer from Airtable is larger than " + (AirtableApi.ANSWER_STOP_BYTES >> 20) + " MB")
+            .contains("Ask for fewer fields: ");
       }
     } finally {
       server.stop(0);
@@ -59,7 +59,7 @@ class SingleAnswerTooLargeTest {
     try {
       var account = new AirtableAccount(FakeAirtable.TOKEN, "http://127.0.0.1:" + server.getAddress().getPort());
       try (NodeHarness h = Rounds.started(NodeHarness.of(AirtableIn.class).config(Map.of("account", "acct", "base", FakeAirtable.BASE, "table", "Tasks", "lastModifiedField", "Modified")).service("acct", account))) {
-        assertThat(h.awaitAlarm().text()).contains("needs a change by an operator").contains("A single record cannot be read");
+        assertThat(h.awaitAlarm().text()).contains("needs a change by an operator").contains("a single record cannot be read");
       }
     } finally {
       server.stop(0);

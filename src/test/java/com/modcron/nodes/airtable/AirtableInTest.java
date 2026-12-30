@@ -446,8 +446,8 @@ class AirtableInTest {
     asksForAChange(soft, "has a space or a control character", in(Map.of()).service("acct", new AirtableAccount("pat two words", air.base())));
     asksForAChange(soft, "The API server of the Airtable account service", in(Map.of()).service("acct", new AirtableAccount(FakeAirtable.TOKEN, "ftp://example.org")));
     asksForAChange(soft, "has a / or a", in(Map.of("table", "a/b")));
-    asksForAChange(soft, "shorten the filter formula", in(Map.of("filterFormula", "x".repeat(40_000))));
-    asksForAChange(soft, "The token sees no base named", in(Map.of("base", "No such base")));
+    asksForAChange(soft, "Shorten the filter formula", in(Map.of("filterFormula", "x".repeat(40_000))));
+    asksForAChange(soft, "the token sees no base named", in(Map.of("base", "No such base")));
     asksForAChange(soft, "More than one base is named", in(Map.of("base", "Twice")));
     soft.assertAll();
   }

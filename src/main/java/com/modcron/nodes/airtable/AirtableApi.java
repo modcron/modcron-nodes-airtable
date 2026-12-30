@@ -123,17 +123,17 @@ final class AirtableApi implements AutoCloseable {
     }
     if (token.startsWith("key") && !token.startsWith("pat")) {
       throw new Unusable(
-          "The Airtable account service '"
+          "Make a personal access token: the service '"
               + service
-              + "' holds an old API key (key...), which Airtable no longer accepts: make a personal"
-              + " access token at airtable.com/create/tokens");
+              + "' holds an old API key (key...), which Airtable no longer accepts"
+              + " (airtable.com/create/tokens)");
     }
     if (token.chars().anyMatch(c -> c <= ' ' || c == 127)) {
       // never the token itself, nor a part of it
       throw new Unusable(
-          "The personal access token of the Airtable account service '"
+          "Paste the token alone: the token of service '"
               + service
-              + "' has a space or a control character in it: paste the token alone");
+              + "' has a space or a control character in it");
     }
     KitHttp.Builder kit;
     try {
@@ -202,10 +202,9 @@ final class AirtableApi implements AutoCloseable {
     String t = table.strip();
     if (t.indexOf('/') >= 0 || t.indexOf('\\') >= 0) {
       throw new Unusable(
-          "The table name '"
+          "Use the table's id (tbl..., in the base's API documentation): the table name '"
               + Support.cut(t, 60)
-              + "' has a / or a \\ in it, which cannot be put in an address: use the table's id"
-              + " (tbl..., in the base's API documentation) instead");
+              + "' has a / or a \\ in it, which cannot be put in an address");
     }
     return "/v0/" + base + "/" + enc(t);
   }
@@ -235,11 +234,11 @@ final class AirtableApi implements AutoCloseable {
     }
     if (q.length() > LONGEST_ADDRESS - 200) {
       throw new Unusable(
-          "The request's address would be over "
+          "Shorten the filter formula, or ask for fewer fields: the request's address would be over "
               + (LONGEST_ADDRESS - 200)
               + " characters (Airtable takes at most "
               + LONGEST_ADDRESS
-              + "): shorten the filter formula, or ask for fewer fields");
+              + ")");
     }
     return q.toString();
   }
@@ -294,13 +293,15 @@ final class AirtableApi implements AutoCloseable {
     }
     String some = String.join(", ", names.stream().limit(10).map(n -> "'" + Support.cut(n, 40) + "'").toList());
     throw new Unusable(
-        "The token sees no base named '"
+        (names.isEmpty()
+                ? "Give the token access to the base when making it: "
+                : "Check the base's name, or give its id (app...): ")
+            + "the token sees no base named '"
             + Support.cut(b, 60)
             + "'"
             + (names.isEmpty()
-                ? " (it sees no base at all: give the token access to the base when making it)"
-                : " (it sees " + Support.count(names.size(), "base") + ": " + some + (names.size() > 10 ? ", ..." : "") + ")")
-            + ". Check the name, or give the base's id (app...)");
+                ? " (it sees no base at all)"
+                : " (it sees " + Support.count(names.size(), "base") + ": " + some + (names.size() > 10 ? ", ..." : "") + ")"));
   }
 
   /** Airtable's account check: who the token belongs to (needs no scope). */
@@ -363,8 +364,8 @@ final class AirtableApi implements AutoCloseable {
         }
         if (size[0] <= 1) {
           throw new Unusable(
-              "A single record cannot be read. " + f.getMessage()
-                  + ". Ask for fewer fields (a record's long texts and attachments make it large).",
+              "Ask for fewer fields: a single record cannot be read (its long texts and attachments make it"
+                  + " large). " + f.getMessage(),
               f);
         }
         size[0] = Math.max(1, size[0] / 2);
