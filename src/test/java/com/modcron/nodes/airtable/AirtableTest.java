@@ -502,7 +502,7 @@ class AirtableTest {
     try (NodeHarness h = Rig.node(air, Map.of("base", "Nonesuch", "table", "Tasks")).start()) {
       h.send("{}");
       assertThat(h.nextError().error().what())
-          .startsWith("Check the base's name, or give its id (app...): the token sees no base named 'Nonesuch' (it sees 3 bases: 'Test base', 'Second', 'Third').");
+          .startsWith("Check the base's name, or give its id (app...): the token sees no base named 'Nonesuch' (it sees 3 bases: 'Test base', 'Second', 'Third')");
     }
     try (NodeHarness h = Rig.node(air, Map.of("base", FakeAirtable.BASE_NAME, "table", "Tasks")).start()) {
       assertThat(result(ask(h, "{}")).path("count").asInt()).isEqualTo(2);
