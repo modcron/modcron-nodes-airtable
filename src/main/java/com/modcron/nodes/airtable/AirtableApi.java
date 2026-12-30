@@ -29,10 +29,10 @@ import tools.jackson.databind.node.ObjectNode;
 final class AirtableApi implements AutoCloseable {
 
   /**
-   * The most bytes of one answer that are read. The kit reads as far as working memory allows, and an
-   * answer that is one long text can end the server well before that, so the stop is the node's own.
+   * The most bytes of one answer that are read: the largest single answer shown safe on a 512 MB
+   * server; larger could end the server.
    */
-  static final long ANSWER_STOP_BYTES = 10L * 1024 * 1024;
+  static final long ANSWER_STOP_BYTES = 60L * 1024 * 1024;
   /** The service's name in errors and log lines. */
   static final String SERVICE = "Airtable";
 
