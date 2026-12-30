@@ -442,10 +442,10 @@ class AirtableInTest {
     air.bases.put("appTWICE00000000001", "Twice");
     air.bases.put("appTWICE00000000002", "Twice");
     asksForAChange(soft, "has no personal access token", in(Map.of()).service("acct", new AirtableAccount("", air.base())));
-    asksForAChange(soft, "holds an old API key", in(Map.of()).service("acct", new AirtableAccount("keyOLDOLDOLD", air.base())));
-    asksForAChange(soft, "has a space or a control character", in(Map.of()).service("acct", new AirtableAccount("pat two words", air.base())));
+    asksForAChange(soft, "Make a personal access token at airtable.com/create/tokens: the service 'acct' holds an old API key", in(Map.of()).service("acct", new AirtableAccount("keyOLDOLDOLD", air.base())));
+    asksForAChange(soft, "Paste the token alone: the token of the service 'acct' has a space or a control character", in(Map.of()).service("acct", new AirtableAccount("pat two words", air.base())));
     asksForAChange(soft, "The API server of the Airtable account service", in(Map.of()).service("acct", new AirtableAccount(FakeAirtable.TOKEN, "ftp://example.org")));
-    asksForAChange(soft, "has a / or a", in(Map.of("table", "a/b")));
+    asksForAChange(soft, "Use the table's id (tbl..., in the base's API documentation): the table name 'a/b' has a / or a", in(Map.of("table", "a/b")));
     asksForAChange(soft, "Shorten the filter formula", in(Map.of("filterFormula", "x".repeat(40_000))));
     asksForAChange(soft, "the token sees no base named", in(Map.of("base", "No such base")));
     asksForAChange(soft, "More than one base is named", in(Map.of("base", "Twice")));
