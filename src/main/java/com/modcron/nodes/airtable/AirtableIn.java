@@ -47,12 +47,15 @@ import tools.jackson.databind.node.ObjectNode;
             + "the last try, or at most 15 minutes for \"not now\". When Airtable refuses what the node "
             + "asks for (403, 404, a wrong field name, say) or a setting cannot be used, it keeps trying "
             + "at most every 5 minutes until that is put right. A longer interval of the node wins over "
-            + "these times. Only a refused token (401) makes it give up: after 5 refused sign-ins it "
-            + "stops polling, with its alarm raised, because trying again can do harm. The node still "
-            + "shows as Enabled then: Enabled with this alarm means stopped. Put the token right, then "
-            + "reset the node. A deploy that changes the node, an enable, a server restart or an update "
-            + "of the plugin starts it again too: while the token is still refused, each costs 5 more "
-            + "tries. Triggered by hand, it looks at once."
+            + "these times. Only a refused token (401) can make it stop asking. While the same token is refused it "
+            + "tries less often, and after at least 5 refused sign-ins over a time that grows with the "
+            + "node's interval (about 22 minutes at 60 seconds) it stops, with its alarm raised, because "
+            + "trying again can do harm. With an interval of 150 seconds or more it does not stop: it "
+            + "tries at each interval. The node still shows as Enabled when it has stopped. Put the "
+            + "token right: the node sees the change at its next look and goes on by itself, with no "
+            + "reset. A reset of the node, a deploy that changes it, an enable, a server restart or an "
+            + "update of the plugin starts it again too: while the token is still refused, it counts "
+            + "from the start. Triggered by hand, it looks at once."
             + Help.NOT_TRIED)
 public class AirtableIn extends PollingTrigger<AirtableIn.Config> {
 
