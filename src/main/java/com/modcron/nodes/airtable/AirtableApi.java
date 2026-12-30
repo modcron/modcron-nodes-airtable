@@ -73,11 +73,11 @@ final class AirtableApi implements AutoCloseable {
    */
   static AirtableAccount settings(NodeHost<?> host, String service) throws NodeError {
     if (service == null || service.isBlank()) {
-      throw new NodeError("Choose an Airtable account service");
+      throw new Unusable("Choose an Airtable account service");
     }
     AirtableAccount a = host.service(service, AirtableAccount.class);
     if (a == null) {
-      throw new NodeError("There is no Airtable account service named '" + service + "'");
+      throw new Unusable("There is no Airtable account service named '" + service + "'");
     }
     return a;
   }
@@ -113,10 +113,10 @@ final class AirtableApi implements AutoCloseable {
       throws NodeError {
     String token = a.token() == null ? "" : a.token().strip();
     if (token.isEmpty()) {
-      throw new NodeError("The Airtable account service '" + service + "' has no personal access token");
+      throw new Unusable("The Airtable account service '" + service + "' has no personal access token");
     }
     if (token.startsWith("key") && !token.startsWith("pat")) {
-      throw new NodeError(
+      throw new Unusable(
           "The Airtable account service '"
               + service
               + "' holds an old API key (key...), which Airtable no longer accepts: make a personal"
@@ -124,7 +124,7 @@ final class AirtableApi implements AutoCloseable {
     }
     if (token.chars().anyMatch(c -> c <= ' ' || c == 127)) {
       // never the token itself, nor a part of it
-      throw new NodeError(
+      throw new Unusable(
           "The personal access token of the Airtable account service '"
               + service
               + "' has a space or a control character in it: paste the token alone");
@@ -133,7 +133,7 @@ final class AirtableApi implements AutoCloseable {
     try {
       kit = KitHttp.of(host, a.server());
     } catch (IllegalArgumentException e) {
-      throw new NodeError(
+      throw new Unusable(
           "The API server of the Airtable account service '" + service + "': " + e.getMessage());
     }
     kit.service(SERVICE)
@@ -190,11 +190,11 @@ final class AirtableApi implements AutoCloseable {
   /** The path of a table: /v0/{base}/{table}, the table by id or name. */
   static String tablePath(String base, String table) throws NodeError {
     if (table == null || table.isBlank()) {
-      throw new NodeError("There is no table: give its name or its id (tbl...)");
+      throw new Unusable("There is no table: give its name or its id (tbl...)");
     }
     String t = table.strip();
     if (t.indexOf('/') >= 0 || t.indexOf('\\') >= 0) {
-      throw new NodeError(
+      throw new Unusable(
           "The table name '"
               + Support.cut(t, 60)
               + "' has a / or a \\ in it, which cannot be put in an address: use the table's id"
@@ -227,7 +227,7 @@ final class AirtableApi implements AutoCloseable {
       q.append(q.length() == 0 ? '?' : '&').append(enc(p[0])).append('=').append(enc(p[1]));
     }
     if (q.length() > LONGEST_ADDRESS - 200) {
-      throw new NodeError(
+      throw new Unusable(
           "The request's address would be over "
               + (LONGEST_ADDRESS - 200)
               + " characters (Airtable takes at most "
@@ -245,7 +245,7 @@ final class AirtableApi implements AutoCloseable {
    */
   String baseId(String idOrName) throws NodeError {
     if (idOrName == null || idOrName.isBlank()) {
-      throw new NodeError("There is no base: give its id (app...) or its name");
+      throw new Unusable("There is no base: give its id (app...) or its name");
     }
     String b = idOrName.strip();
     if (BASE_ID.matcher(b).matches()) {
@@ -278,7 +278,7 @@ final class AirtableApi implements AutoCloseable {
       return ids.getFirst();
     }
     if (ids.size() > 1) {
-      throw new NodeError(
+      throw new Unusable(
           "More than one base is named '"
               + Support.cut(b, 60)
               + "' ("
@@ -286,7 +286,7 @@ final class AirtableApi implements AutoCloseable {
               + " of them): give the base's id (app...) instead");
     }
     String some = String.join(", ", names.stream().limit(10).map(n -> "'" + Support.cut(n, 40) + "'").toList());
-    throw new NodeError(
+    throw new Unusable(
         "The token sees no base named '"
             + Support.cut(b, 60)
             + "'"
@@ -355,7 +355,7 @@ final class AirtableApi implements AutoCloseable {
           throw f;
         }
         if (size[0] <= 1) {
-          throw new NodeError(
+          throw new Unusable(
               "A single record cannot be read now: it needs more working memory than the server can give."
                   + " Ask for fewer fields (a record's long texts and attachments make it large), or try again later",
               f);

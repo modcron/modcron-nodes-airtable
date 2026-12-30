@@ -181,6 +181,11 @@ public class AirtableIn extends PollingTrigger<AirtableIn.Config> {
   }
 
   @Override
+  protected Trouble trouble(Throwable e) {
+    return e instanceof Unusable ? Trouble.OPERATOR_MUST_CHANGE : super.trouble(e);
+  }
+
+  @Override
   protected Page poll(Poll<Config> poll) throws Exception {
     TriggerHost<Config> host = poll.host();
     Config c = poll.config();
@@ -196,7 +201,7 @@ public class AirtableIn extends PollingTrigger<AirtableIn.Config> {
     }
     String field = c.lastModifiedField() == null ? "" : c.lastModifiedField().strip();
     if (field.isEmpty()) {
-      throw new NodeError("Name the table's Last modified time field (Last modified field)");
+      throw new Unusable("Name the table's Last modified time field (Last modified field)");
     }
     String base = a.baseId(c.base());
     String table = c.table() == null ? "" : c.table().strip();

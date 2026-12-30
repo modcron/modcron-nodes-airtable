@@ -347,17 +347,91 @@ class AirtableInTest {
   // ---------------------------------------------------------------- trouble, in words
 
   @Test
-  void aLastModifiedFieldThatIsNotThereIsSaidInWordsAndFailsTheTriggerAfterFivePolls() {
+  void aLastModifiedFieldThatIsNotThereIsAnAlarmFromTheFirstPollAndHealsOnceItIsThere() {
     add("a");
     try (NodeHarness h = Rounds.started(in(Map.of("lastModifiedField", "Nope", "start", "every record first")))) {
+      assertThat(h.awaitAlarm().text()).contains("needs a change by an operator").contains("Unknown field name");
       for (int i = 0; i < 12; i++) {
         poll(h);
       }
       assertThat(String.join("\n", h.log()))
           .contains("Airtable answered 422 (UNKNOWN_FIELD_NAME): a field named in the request is not in the table.")
           .contains("Unknown field name: \"Nope\"")
-          .contains("failed 5 times in a row")
-          .contains("Polling has stopped");
+          .doesNotContain("Polling has stopped");
+      air.field(tasks, "Nope", "lastModifiedTime");
+      air.tick(1000);
+      add("b");
+      for (int i = 0; i < 8 && h.alarm() != null; i++) {
+        Rounds.advance(h, Duration.ofMinutes(20));
+      }
+      assertThat(h.alarm()).isNull();
+      assertThat(names(h)).contains("b");
+    }
+  }
+
+  @Test
+  void aForbiddenAnswerKeepsItTryingUntilItIsAllowedAgain() {
+    add("a");
+    air.tick(1000);
+    try (NodeHarness h = Rounds.started(in(Map.of()))) {
+      air.tick(1000);
+      add("b");
+      for (int i = 0; i < 7; i++) { // more than the five that end a refused sign-in
+        air.failNext(FakeAirtable.Reply.error(403, "INVALID_PERMISSIONS_OR_MODEL_NOT_FOUND", "Invalid permissions"));
+      }
+      poll(h);
+      assertThat(h.awaitAlarm().text()).contains("needs a change by an operator").contains("403");
+      for (int i = 0; i < 20 && h.alarm() != null; i++) {
+        Rounds.advance(h, Duration.ofMinutes(20));
+      }
+      assertThat(h.alarm()).isNull();
+      assertThat(names(h)).containsExactly("b");
+      assertThat(String.join("\n", h.log())).doesNotContain("Polling has stopped");
+    }
+  }
+
+  @Test
+  void aRefusedTokenIsTriedFiveTimesAndNoMore() {
+    add("a");
+    String wrong = "pat" + "WRONGWRONG000" + "." + "f".repeat(64);
+    try (NodeHarness h = Rounds.started(NodeHarness.of(Rig.TestIn.class).config(Map.of("account", "acct", "base", FakeAirtable.BASE, "table", "Tasks", "lastModifiedField", "Modified")).service("acct", new AirtableAccount(wrong, air.base())))) {
+      for (int i = 0; i < 12; i++) {
+        poll(h);
+      }
+      assertThat(air.seen).hasSize(PollingTrigger.GIVE_UP_AFTER); // no sign-in after the fifth
+      assertThat(h.alarm().text()).contains("Polling has stopped").contains("401");
+    }
+  }
+
+  /**
+   * The node's own errors that only a change of settings ends: unsorted, they would be taken for a
+   * service that answers "not now", and the alarm would not say that somebody has to act.
+   */
+  @Test
+  void whatCannotBeUsedAsItIsSetAsksForAnOperatorsChange() {
+    var soft = new org.assertj.core.api.SoftAssertions();
+    air.bases.put("appTWICE00000000001", "Twice");
+    air.bases.put("appTWICE00000000002", "Twice");
+    asksForAChange(soft, "Choose an Airtable account service", in(Map.of("account", "")));
+    asksForAChange(soft, "There is no Airtable account service named", in(Map.of("account", "nobody")));
+    asksForAChange(soft, "has no personal access token", in(Map.of()).service("acct", new AirtableAccount("", air.base())));
+    asksForAChange(soft, "holds an old API key", in(Map.of()).service("acct", new AirtableAccount("keyOLDOLDOLD", air.base())));
+    asksForAChange(soft, "has a space or a control character", in(Map.of()).service("acct", new AirtableAccount("pat two words", air.base())));
+    asksForAChange(soft, "The API server of the Airtable account service", in(Map.of()).service("acct", new AirtableAccount(FakeAirtable.TOKEN, "ftp://example.org")));
+    asksForAChange(soft, "There is no table", in(Map.of("table", "")));
+    asksForAChange(soft, "has a / or a", in(Map.of("table", "a/b")));
+    asksForAChange(soft, "shorten the filter formula", in(Map.of("filterFormula", "x".repeat(40_000))));
+    asksForAChange(soft, "There is no base", in(Map.of("base", "")));
+    asksForAChange(soft, "The token sees no base named", in(Map.of("base", "No such base")));
+    asksForAChange(soft, "More than one base is named", in(Map.of("base", "Twice")));
+    asksForAChange(soft, "Name the table's Last modified time field", in(Map.of("lastModifiedField", "")));
+    soft.assertAll();
+  }
+
+  private static void asksForAChange(
+      org.assertj.core.api.SoftAssertions soft, String said, NodeHarness.Builder node) {
+    try (NodeHarness h = Rounds.started(node)) {
+      soft.assertThat(h.awaitAlarm().text()).as(said).contains("needs a change by an operator").contains(said);
     }
   }
 
