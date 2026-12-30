@@ -357,7 +357,7 @@ class AirtableInTest {
       assertThat(String.join("\n", h.log()))
           .contains("Airtable answered 422 (UNKNOWN_FIELD_NAME): a field named in the request is not in the table.")
           .contains("Unknown field name: \"Nope\"")
-          .doesNotContain("Polling has stopped");
+          .doesNotContain("before the trigger stops polling");
       air.field(tasks, "Nope", "lastModifiedTime");
       air.tick(1000);
       add("b");
@@ -386,20 +386,49 @@ class AirtableInTest {
       }
       assertThat(h.alarm()).isNull();
       assertThat(names(h)).containsExactly("b");
-      assertThat(String.join("\n", h.log())).doesNotContain("Polling has stopped");
+      assertThat(String.join("\n", h.log())).doesNotContain("before the trigger stops polling");
     }
   }
 
   @Test
-  void aRefusedTokenIsTriedFiveTimesAndNoMore() {
+  void aRefusedTokenIsTriedFiveTimesOverTheSpanAndNoMoreUntilItIsPutRight() {
     add("a");
     String wrong = "pat" + "WRONGWRONG000" + "." + "f".repeat(64);
-    try (NodeHarness h = Rounds.started(NodeHarness.of(Rig.TestIn.class).config(Map.of("account", "acct", "base", FakeAirtable.BASE, "table", "Tasks", "lastModifiedField", "Modified")).service("acct", new AirtableAccount(wrong, air.base())))) {
-      for (int i = 0; i < 12; i++) {
+    NodeHarness.Builder account = NodeHarness.of(Rig.TestIn.class).config(Map.of("account", "acct", "base", FakeAirtable.BASE, "table", "Tasks", "lastModifiedField", "Modified", "start", "every record first")).service("acct", new AirtableAccount(wrong, air.base()));
+    try (NodeHarness h = Rounds.started(account)) {
+      for (int i = 0; i < 16; i++) {
         poll(h);
       }
-      assertThat(air.seen).hasSize(PollingTrigger.GIVE_UP_AFTER); // no sign-in after the fifth
-      assertThat(h.alarm().text()).contains("Polling has stopped").contains("401");
+      assertThat(air.seen).hasSizeLessThan(PollingTrigger.GIVE_UP_AFTER); // the tries are spread
+      for (int i = 0; i < 24; i++) {
+        poll(h);
+      }
+      assertThat(air.seen).hasSize(PollingTrigger.GIVE_UP_AFTER);
+      for (int i = 0; i < 30; i++) {
+        poll(h);
+      }
+      assertThat(air.seen).hasSize(PollingTrigger.GIVE_UP_AFTER); // the same token is not sent again
+      assertThat(h.alarm().text()).contains("refused the sign-in 5 times").contains("goes on by itself").contains("401");
+      account.service("acct", new AirtableAccount(FakeAirtable.TOKEN, air.base())); // secrets are read live
+      poll(h);
+      assertThat(h.alarm()).isNull();
+      assertThat(names(h)).containsExactly("a");
+    }
+  }
+
+  @Test
+  void aTokenPutRightBetweenTwoTriesIsUsedAtTheNextTick() {
+    add("a");
+    NodeHarness.Builder account = NodeHarness.of(Rig.TestIn.class).config(Map.of("account", "acct", "base", FakeAirtable.BASE, "table", "Tasks", "lastModifiedField", "Modified", "start", "every record first")).service("acct", new AirtableAccount("pat" + "WRONGWRONG000" + "." + "f".repeat(64), air.base()));
+    try (NodeHarness h = Rounds.started(account)) {
+      for (int i = 0; i < 4; i++) {
+        poll(h);
+      }
+      assertThat(air.seen).hasSize(2);
+      account.service("acct", new AirtableAccount(FakeAirtable.TOKEN, air.base()));
+      poll(h);
+      assertThat(h.alarm()).isNull();
+      assertThat(names(h)).containsExactly("a");
     }
   }
 
