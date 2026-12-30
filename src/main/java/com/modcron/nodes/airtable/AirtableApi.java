@@ -27,6 +27,12 @@ import tools.jackson.databind.node.ObjectNode;
  * one base.
  */
 final class AirtableApi implements AutoCloseable {
+
+  /**
+   * The most bytes of one answer that are read. The kit reads as far as working memory allows, and an
+   * answer that is one long text can end the server well before that, so the stop is the node's own.
+   */
+  static final long ANSWER_STOP_BYTES = 10L * 1024 * 1024;
   /** The service's name in errors and log lines. */
   static final String SERVICE = "Airtable";
 
@@ -142,8 +148,7 @@ final class AirtableApi implements AutoCloseable {
         .maxTries(tries)
         .retryAfterFrom(AirtableApi::retryAfter)
         .errorWords(Words::of)
-        // the kit reads as far as working memory allows, and one long text can end the server
-        .answerCap(KitHttp.DEFAULT_ANSWER_CAP);
+        .answerCap(ANSWER_STOP_BYTES);
     if (waits != null) {
       kit.waits(waits);
     }
@@ -359,7 +364,7 @@ final class AirtableApi implements AutoCloseable {
         if (size[0] <= 1) {
           throw new Unusable(
               "A single record cannot be read. " + f.getMessage()
-                  + ". Ask for fewer fields (a record's long texts and attachments make it large)",
+                  + ". Ask for fewer fields (a record's long texts and attachments make it large).",
               f);
         }
         size[0] = Math.max(1, size[0] / 2);

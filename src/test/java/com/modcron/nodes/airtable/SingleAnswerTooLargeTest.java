@@ -22,9 +22,9 @@ class SingleAnswerTooLargeTest {
   }
 
   @Test
-  void anAnswerOverTenMegabytesIsRefusedInWords() throws Exception {
+  void anAnswerOverTheStopIsRefusedInWords() throws Exception {
     HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
-    server.createContext("/", x -> elevenMegabytes(x, "{\"records\":[{\"id\":\"recAAAAAAAAAAAAAA\",\"createdTime\":\"2026-01-01T00:00:00.000Z\",\"fields\":{\"Modified\":\"2026-01-01T00:00:00.000Z\",\"Name\":\"", "\"}}]}"));
+    server.createContext("/", x -> overTheStop(x, "{\"records\":[{\"id\":\"recAAAAAAAAAAAAAA\",\"createdTime\":\"2026-01-01T00:00:00.000Z\",\"fields\":{\"Modified\":\"2026-01-01T00:00:00.000Z\",\"Name\":\"", "\"}}]}"));
     server.start();
     try {
       var account = new AirtableAccount(FakeAirtable.TOKEN, "http://127.0.0.1:" + server.getAddress().getPort());
@@ -36,7 +36,7 @@ class SingleAnswerTooLargeTest {
         h.send("{}");
         String what = h.nextError().error().what();
         assertThat(what)
-            .contains("A single record cannot be read. The answer from Airtable is larger than 10 MB")
+            .contains("A single record cannot be read. The answer from Airtable is larger than " + (AirtableApi.ANSWER_STOP_BYTES >> 20) + " MB")
             .contains("Ask for fewer fields (a record's long texts and attachments make it large)");
       }
     } finally {
@@ -54,7 +54,7 @@ class SingleAnswerTooLargeTest {
       x.getResponseBody().write(me);
       x.close();
     });
-    server.createContext("/", x -> elevenMegabytes(x, "{\"records\":[{\"id\":\"recAAAAAAAAAAAAAA\",\"createdTime\":\"2026-01-01T00:00:00.000Z\",\"fields\":{\"Modified\":\"2026-01-01T00:00:00.000Z\",\"Name\":\"", "\"}}]}"));
+    server.createContext("/", x -> overTheStop(x, "{\"records\":[{\"id\":\"recAAAAAAAAAAAAAA\",\"createdTime\":\"2026-01-01T00:00:00.000Z\",\"fields\":{\"Modified\":\"2026-01-01T00:00:00.000Z\",\"Name\":\"", "\"}}]}"));
     server.start();
     try {
       var account = new AirtableAccount(FakeAirtable.TOKEN, "http://127.0.0.1:" + server.getAddress().getPort());
@@ -66,15 +66,15 @@ class SingleAnswerTooLargeTest {
     }
   }
 
-  /** A well-formed answer of 11 MB whose length is not said, so only counting it can refuse it. */
-  private static void elevenMegabytes(com.sun.net.httpserver.HttpExchange x, String head, String tail) throws java.io.IOException {
+  /** A well-formed answer one MB over the stop, whose length is not said, so only counting it can refuse it. */
+  private static void overTheStop(com.sun.net.httpserver.HttpExchange x, String head, String tail) throws java.io.IOException {
     x.getResponseHeaders().add("Content-Type", "application/json");
     x.sendResponseHeaders(200, 0);
     try (var out = x.getResponseBody()) {
       out.write(head.getBytes(java.nio.charset.StandardCharsets.UTF_8));
       byte[] text = new byte[1 << 20];
       java.util.Arrays.fill(text, (byte) 'x');
-      for (int i = 0; i < 11; i++) {
+      for (int i = 0; i <= AirtableApi.ANSWER_STOP_BYTES >> 20; i++) {
         out.write(text);
       }
       out.write(tail.getBytes(java.nio.charset.StandardCharsets.UTF_8));
