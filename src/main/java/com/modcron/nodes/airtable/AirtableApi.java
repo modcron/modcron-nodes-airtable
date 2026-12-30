@@ -29,9 +29,8 @@ import tools.jackson.databind.node.ObjectNode;
 final class AirtableApi implements AutoCloseable {
 
   /**
-   * The most bytes of one answer that are read. Measured on a 512 MB server: a single answer up to
-   * 75 MB was delivered 3 of 3; 60 MB leaves room for other work. The parser's working copy of a
-   * long text is not counted, so a larger answer could end the server.
+   * The parser's working copy of a long text is not counted, so a larger answer could end the server;
+   * see docs/notes/answer-stop.md.
    */
   static final long ANSWER_STOP_BYTES = 60L * 1024 * 1024;
   /** The service's name in errors and log lines. */
