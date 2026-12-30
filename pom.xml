@@ -5,7 +5,7 @@
   <groupId>com.modcron</groupId>
   <!-- The plugin id (Modcron-Plugin-Id) is this artifact id: permanent. -->
   <artifactId>modcron-nodes-airtable</artifactId>
-  <version>0.1.5-SNAPSHOT</version>
+  <version>0.2.0-SNAPSHOT</version>
   <name>Modcron Airtable nodes</name>
   <description>Airtable nodes for Modcron: Airtable In (new and changed records of a table) and Airtable (list, get, create, update and delete records).</description>
   <url>https://github.com/modcron/modcron-nodes-airtable</url>
@@ -30,7 +30,7 @@
     <kit.version>0.1.0-SNAPSHOT</kit.version>
     <!-- The commit of the plugin kit this plugin is built on, recorded in the jar's manifest (Modcron-Kit): set it
          to the kit in the local Maven repository before a release. -->
-    <modcron.kit.commit>00d8382b7028a3b431fc96ec64738479066ff15e</modcron.kit.commit>
+    <modcron.kit.commit>9c0c1a840aaa19de5e2975f31869c77edd9be013</modcron.kit.commit>
     <jackson.version>3.3.1</jackson.version>
     <asm.version>9.11.1</asm.version>
     <pmd.version>7.31.0</pmd.version>
