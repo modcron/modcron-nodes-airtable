@@ -28,7 +28,7 @@ public record AirtableAccount(
                     + " give it the scopes data.records:read and data.records:write and the bases it may"
                     + " reach. Kept in the server's encrypted secrets file; never shown again, never written to a log line,"
                     + " an error or a Modcron message. A new token is used from the next poll or message"
-                    + " on, with no reset (also by a trigger that had stopped because the old one was refused). Airtable's old API keys (key...) no longer work.")
+                    + " on, with no reset (also by a trigger that had ended its polling because the old one was refused). Airtable's old API keys (key...) no longer work.")
         String token,
     @Field(
             label = "API server",
