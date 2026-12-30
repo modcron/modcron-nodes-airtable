@@ -22,7 +22,7 @@ Make a **personal access token** at [airtable.com/create/tokens](https://airtabl
 
 | Field | Meaning |
 |---|---|
-| Personal access token | `pat…`. A secret field: kept in the server's encrypted secrets file, never shown again, never in a log line, an error, an alarm or a Modcron message. A new token is used from the next poll or message on, with no reset. Airtable's old API keys (`key…`) no longer work, and the error says so. |
+| Personal access token | `pat…`. A secret field: kept in the server's encrypted secrets file, never shown again, never in a log line, an error, an alarm or a Modcron message. A new token is used from the next poll or message on, with no reset (a trigger that has stopped after 5 refused sign-ins needs a reset). Airtable's old API keys (`key…`) no longer work, and the error says so. |
 | API server | `https://api.airtable.com` unless something stands in front of it |
 
 Each node checks the token with Airtable's `whoami` when it starts. A refused token raises the node's alarm.
@@ -52,7 +52,7 @@ One Modcron message per record that is **new or changed**, found by polling (Air
 - A record that changed several times between two polls is sent once, as it is then. One made and changed between two polls is `created`.
 - If the base, the table (a name changed to its id, or a rename, counts) or the last modified field is changed, the node reads as on a first run.
 - Airtable's field names and values are kept as Airtable gives them (a field with no value is not there; a checkbox that is off is not there).
-- A trigger has no error output: when Airtable cannot be reached or throttles, the node's alarm is raised and it tries again with a growing wait; a refused token, or a request Airtable keeps refusing (a wrong field name, say), fails the trigger after 5 polls in a row, with Airtable's words in the node log.
+- A trigger has no error output, so it says what is wrong in the node's alarm. While Airtable cannot be reached or answers "not now", it keeps trying: at most a minute after the last try, or at most 15 minutes for "not now". When Airtable refuses what the node asks for (403, 404, a wrong field name, say) or a setting cannot be used, it keeps trying at most every 5 minutes until that is put right. A longer interval of the node wins over these times. Only a refused token (401) makes it give up: after 5 refused sign-ins it stops polling, with its alarm raised, because trying again can do harm. The node still shows as Enabled then: Enabled with this alarm means stopped. Put the token right, then reset the node. A deploy that changes the node, an enable, a server restart or an update of the plugin starts it again too: while the token is still refused, each costs 5 more tries. Triggered by hand, it looks at once.
 
 ## Airtable (operations)
 
