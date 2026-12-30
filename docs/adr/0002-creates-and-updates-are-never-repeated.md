@@ -16,3 +16,13 @@ have been carried out. Rejected: retrying creates
 
 **Consequences:** A lost answer is an error, not a duplicate. A flow that must make sure retries on its own terms, from
 the error output, after looking at the table.
+
+**Note 30 Dec 2026:** between two requests of a create or a delete the node keeps in its node context, by message id, how many
+records were sent: a server stop, a deploy or a plugin update that falls in the wait there puts the message back into the
+inbox, and the node, handling it again, refuses it in words instead of creating the records a second time or failing on those
+already deleted. An update keeps nothing, as making it again completes it and changes nothing more, unless
+somebody changed those records in between (their change is then overwritten). Rejected: going on with
+the rest, as the result would need every earlier answer kept in the context. This does not hold for a server that is killed
+before it saved the context, or for a context that is full: the records may then be sent again. After a
+killed server or a crash the count kept can be too low, as it holds what was done before the request under way and context is
+saved only from time to time: the error says to look at the table first.

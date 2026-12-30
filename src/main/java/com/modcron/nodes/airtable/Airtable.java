@@ -288,6 +288,26 @@ public class Airtable implements ProcessNode<Airtable.Config> {
 
   @Override
   public Outputs onMessage(Message in, NodeHost<Config> host) throws Exception {
+    // before any field is read: whatever a deploy has changed since, those records have been sent
+    SentSoFar.refuseIfCut(host, in);
+    boolean saidByTheMessage = false;
+    try {
+      Outputs out = handle(in, host);
+      saidByTheMessage = true;
+      return out;
+    } catch (NodeError | Overloaded e) {
+      saidByTheMessage = true;
+      SentSoFar.forget(host, in); // the message leaves by the error output, in words of its own
+      throw e;
+    } finally {
+      if (!saidByTheMessage) {
+        SentSoFar.log(host, in);
+      }
+    }
+    // anything else thrown (the engine ending a wait, a crash it may retry) keeps what was sent
+  }
+
+  private Outputs handle(Message in, NodeHost<Config> host) throws Exception {
     Config c = host.config();
     String op = Support.blank(c.operation()) ? LIST : c.operation();
     // A token changed on the running service (a secret: no deploy, so no restart) is used from this
@@ -478,6 +498,9 @@ public class Airtable implements ProcessNode<Airtable.Config> {
     String past = op.equals(CREATE) ? "created" : op.equals(UPDATE) ? "updated" : "deleted";
     for (int b = 0; b < batches.size(); b++) {
       List<JsonNode> batch = batches.get(b);
+      if (b > 0 && !op.equals(UPDATE)) {
+        SentSoFar.keep(host, in, past, done, items.size());
+      }
       try {
         JsonNode answer =
             switch (op) {
@@ -518,6 +541,7 @@ public class Airtable implements ProcessNode<Airtable.Config> {
         throw failed(e, lost, past, items.size(), done, b, batch);
       }
     }
+    SentSoFar.forget(host, in);
     ObjectNode result = Support.F.objectNode();
     result.set("records", results);
     result.put("count", results.size());
