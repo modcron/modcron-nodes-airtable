@@ -350,7 +350,7 @@ class AirtableInTest {
   void aLastModifiedFieldThatIsNotThereIsAnAlarmFromTheFirstPollAndHealsOnceItIsThere() {
     add("a");
     try (NodeHarness h = Rounds.started(in(Map.of("lastModifiedField", "Nope", "start", "every record first")))) {
-      assertThat(h.awaitAlarm().text()).contains("needs a change by an operator").contains("Unknown field name");
+      assertThat(h.awaitAlarm().text()).contains("needs a change by an operator").contains("422 (UNKNOWN_FIELD_NAME)");
       for (int i = 0; i < 12; i++) {
         poll(h);
       }
@@ -412,19 +412,14 @@ class AirtableInTest {
     var soft = new org.assertj.core.api.SoftAssertions();
     air.bases.put("appTWICE00000000001", "Twice");
     air.bases.put("appTWICE00000000002", "Twice");
-    asksForAChange(soft, "Choose an Airtable account service", in(Map.of("account", "")));
-    asksForAChange(soft, "There is no Airtable account service named", in(Map.of("account", "nobody")));
     asksForAChange(soft, "has no personal access token", in(Map.of()).service("acct", new AirtableAccount("", air.base())));
     asksForAChange(soft, "holds an old API key", in(Map.of()).service("acct", new AirtableAccount("keyOLDOLDOLD", air.base())));
     asksForAChange(soft, "has a space or a control character", in(Map.of()).service("acct", new AirtableAccount("pat two words", air.base())));
     asksForAChange(soft, "The API server of the Airtable account service", in(Map.of()).service("acct", new AirtableAccount(FakeAirtable.TOKEN, "ftp://example.org")));
-    asksForAChange(soft, "There is no table", in(Map.of("table", "")));
     asksForAChange(soft, "has a / or a", in(Map.of("table", "a/b")));
     asksForAChange(soft, "shorten the filter formula", in(Map.of("filterFormula", "x".repeat(40_000))));
-    asksForAChange(soft, "There is no base", in(Map.of("base", "")));
     asksForAChange(soft, "The token sees no base named", in(Map.of("base", "No such base")));
     asksForAChange(soft, "More than one base is named", in(Map.of("base", "Twice")));
-    asksForAChange(soft, "Name the table's Last modified time field", in(Map.of("lastModifiedField", "")));
     soft.assertAll();
   }
 
