@@ -22,21 +22,9 @@ class SingleAnswerTooLargeTest {
   }
 
   @Test
-  void aSingleRecordTooLargeToReadIsSaidWithoutAnAnswerCapFigure() throws Exception {
+  void anAnswerOverTenMegabytesIsRefusedInWords() throws Exception {
     HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
-    // an answer that says it is 3 GB long: more than a client reads, so the read is refused before any body
-    server.createContext("/", x -> {
-      x.getResponseHeaders().add("Content-Type", "application/json");
-      x.sendResponseHeaders(200, 3_000_000_000L);
-      try {
-        x.getResponseBody().write('{');
-        x.getResponseBody().flush();
-        Thread.sleep(50);
-      } catch (Exception e) {
-        // the client gave up
-      }
-      x.close();
-    });
+    server.createContext("/", x -> elevenMegabytes(x, "{\"records\":[{\"id\":\"recAAAAAAAAAAAAAA\",\"createdTime\":\"2026-01-01T00:00:00.000Z\",\"fields\":{\"Modified\":\"2026-01-01T00:00:00.000Z\",\"Name\":\"", "\"}}]}"));
     server.start();
     try {
       var account = new AirtableAccount(FakeAirtable.TOKEN, "http://127.0.0.1:" + server.getAddress().getPort());
@@ -48,10 +36,8 @@ class SingleAnswerTooLargeTest {
         h.send("{}");
         String what = h.nextError().error().what();
         assertThat(what)
-            .contains("A single record cannot be read now: it needs more working memory than the server can give")
-            .contains("Ask for fewer fields (a record's long texts and attachments make it large), or try again later")
-            .doesNotContain("answer cap")
-            .doesNotContainPattern("\\(\\d+(\\.\\d+)? ?[MK]i?B\\)");
+            .contains("A single record cannot be read. The answer from Airtable is larger than 10 MB")
+            .contains("Ask for fewer fields (a record's long texts and attachments make it large)");
       }
     } finally {
       server.stop(0);
@@ -68,26 +54,32 @@ class SingleAnswerTooLargeTest {
       x.getResponseBody().write(me);
       x.close();
     });
-    server.createContext("/", x -> {
-      x.getResponseHeaders().add("Content-Type", "application/json");
-      x.sendResponseHeaders(200, 3_000_000_000L);
-      try {
-        x.getResponseBody().write('{');
-        x.getResponseBody().flush();
-        Thread.sleep(50);
-      } catch (Exception e) {
-        // the client gave up
-      }
-      x.close();
-    });
+    server.createContext("/", x -> elevenMegabytes(x, "{\"records\":[{\"id\":\"recAAAAAAAAAAAAAA\",\"createdTime\":\"2026-01-01T00:00:00.000Z\",\"fields\":{\"Modified\":\"2026-01-01T00:00:00.000Z\",\"Name\":\"", "\"}}]}"));
     server.start();
     try {
       var account = new AirtableAccount(FakeAirtable.TOKEN, "http://127.0.0.1:" + server.getAddress().getPort());
       try (NodeHarness h = Rounds.started(NodeHarness.of(AirtableIn.class).config(Map.of("account", "acct", "base", FakeAirtable.BASE, "table", "Tasks", "lastModifiedField", "Modified")).service("acct", account))) {
-        assertThat(h.awaitAlarm().text()).contains("needs a change by an operator").contains("A single record cannot be read now");
+        assertThat(h.awaitAlarm().text()).contains("needs a change by an operator").contains("A single record cannot be read");
       }
     } finally {
       server.stop(0);
+    }
+  }
+
+  /** A well-formed answer of 11 MB whose length is not said, so only counting it can refuse it. */
+  private static void elevenMegabytes(com.sun.net.httpserver.HttpExchange x, String head, String tail) throws java.io.IOException {
+    x.getResponseHeaders().add("Content-Type", "application/json");
+    x.sendResponseHeaders(200, 0);
+    try (var out = x.getResponseBody()) {
+      out.write(head.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+      byte[] text = new byte[1 << 20];
+      java.util.Arrays.fill(text, (byte) 'x');
+      for (int i = 0; i < 11; i++) {
+        out.write(text);
+      }
+      out.write(tail.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    } catch (java.io.IOException gone) {
+      // the client stopped reading
     }
   }
 }

@@ -141,7 +141,9 @@ final class AirtableApi implements AutoCloseable {
         .secret(token)
         .maxTries(tries)
         .retryAfterFrom(AirtableApi::retryAfter)
-        .errorWords(Words::of);
+        .errorWords(Words::of)
+        // the kit reads as far as working memory allows, and one long text can end the server
+        .answerCap(KitHttp.DEFAULT_ANSWER_CAP);
     if (waits != null) {
       kit.waits(waits);
     }
@@ -356,8 +358,8 @@ final class AirtableApi implements AutoCloseable {
         }
         if (size[0] <= 1) {
           throw new Unusable(
-              "A single record cannot be read now: it needs more working memory than the server can give."
-                  + " Ask for fewer fields (a record's long texts and attachments make it large), or try again later",
+              "A single record cannot be read. " + f.getMessage()
+                  + ". Ask for fewer fields (a record's long texts and attachments make it large)",
               f);
         }
         size[0] = Math.max(1, size[0] / 2);
