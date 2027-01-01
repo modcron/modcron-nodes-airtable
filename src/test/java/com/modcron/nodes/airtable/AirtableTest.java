@@ -59,7 +59,7 @@ class AirtableTest {
     return m.payload().path("airtable");
   }
 
-  // ---------------------------------------------------------------- list
+  // list
 
   @Test
   void aListFollowsAirtablesPagesUpToTheLimit() {
@@ -163,7 +163,7 @@ class AirtableTest {
     }
   }
 
-  // ---------------------------------------------------------------- get
+  // get
 
   @Test
   void aRecordIsGotByItsId() {
@@ -193,7 +193,7 @@ class AirtableTest {
     }
   }
 
-  // ---------------------------------------------------------------- create
+  // create
 
   @Test
   void manyRecordsAreCreatedTenToARequest() {
@@ -274,7 +274,7 @@ class AirtableTest {
     }
   }
 
-  // ---------------------------------------------------------------- update
+  // update
 
   @Test
   void anUpdateChangesOnlyTheFieldsGiven() {
@@ -334,7 +334,7 @@ class AirtableTest {
     }
   }
 
-  // ---------------------------------------------------------------- delete
+  // delete
 
   @Test
   void recordsAreDeletedOneOrManyTenToARequest() {
@@ -361,7 +361,7 @@ class AirtableTest {
     }
   }
 
-  // ---------------------------------------------------------------- field types
+  // field types
 
   @Test
   void everyKindOfFieldComesBackAsItWentIn() {
@@ -446,7 +446,7 @@ class AirtableTest {
     }
   }
 
-  // ---------------------------------------------------------------- the account
+  // the account
 
   @Test
   void aTokenAirtableRefusesRaisesTheAlarmAndIsNeverInAnError() {
@@ -509,7 +509,7 @@ class AirtableTest {
     }
   }
 
-  // ---------------------------------------------------------------- trouble
+  // trouble
 
   @Test
   void aThrottleIsWaitedOutThirtySecondsAndTriedAgain() throws Exception {
@@ -724,7 +724,7 @@ class AirtableTest {
     }
   }
 
-  // ---------------------------------------------------------------- simulate
+  // simulate
 
   @Test
   void simulatedNothingIsChangedAndAReadIsMade() {

@@ -338,7 +338,7 @@ public class Airtable implements ProcessNode<Airtable.Config> {
     return Outputs.to("out", out);
   }
 
-  // ---------------------------------------------------------------- operations
+  // operations
 
   private Message list(Message in, NodeHost<Config> host, AirtableApi a, String base, String table)
       throws Exception {

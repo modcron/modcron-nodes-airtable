@@ -99,7 +99,7 @@ final class FakeAirtable implements AutoCloseable {
     }
   }
 
-  // ---------------------------------------------------------------- the data
+  // the data
 
   /** A field of a table. */
   record FieldDef(String name, String type, List<String> options) {
@@ -184,7 +184,7 @@ final class FakeAirtable implements AutoCloseable {
     return new AirtableAccount(TOKEN, base());
   }
 
-  // ---------------------------------------------------------------- building the data
+  // building the data
 
   /** A table with these fields: name/type pairs ("Name", "singleLineText", ...). */
   Table table(String name, String... fieldsAndTypes) {
@@ -271,7 +271,7 @@ final class FakeAirtable implements AutoCloseable {
     return most;
   }
 
-  // ---------------------------------------------------------------- the server
+  // the server
 
   private void serve(HttpExchange x) throws IOException {
     byte[] body = x.getRequestBody().readAllBytes();
@@ -399,7 +399,7 @@ final class FakeAirtable implements AutoCloseable {
     return Reply.json(404, F.objectNode().put("error", "NOT_FOUND"));
   }
 
-  // ---------------------------------------------------------------- records
+  // records
 
   private ObjectNode view(Rec r, List<String> only) {
     ObjectNode o = F.objectNode();
@@ -708,7 +708,7 @@ final class FakeAirtable implements AutoCloseable {
     throw new IllegalArgumentException("value");
   }
 
-  // ---------------------------------------------------------------- filterByFormula
+  // filterByFormula
 
   /** A small subset of Airtable's formula language: enough for what the nodes and the tests send. */
   private static final class Formula {
@@ -897,7 +897,7 @@ final class FakeAirtable implements AutoCloseable {
     }
   }
 
-  // ---------------------------------------------------------------- query parsing
+  // query parsing
 
   static List<String[]> params(String raw) {
     List<String[]> out = new ArrayList<>();

@@ -107,7 +107,7 @@ class CatalogueTest {
     }
   }
 
-  // ---------------------------------------------------------------- draft checks
+  // draft checks
 
   static List<Problem> problems(Map<String, ?> config) {
     return new Airtable().validate(Configs.build(Airtable.Config.class, config), null);

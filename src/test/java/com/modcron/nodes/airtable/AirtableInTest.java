@@ -73,7 +73,7 @@ class AirtableInTest {
     return air.requests("GET").stream().filter(s -> s.path().equals("/v0/" + FakeAirtable.BASE + "/Tasks")).toList();
   }
 
-  // ---------------------------------------------------------------- what it sends
+  // what it sends
 
   @Test
   void itSendsNothingThatIsAlreadyThereThenWhatIsNewAndWhatChanged() {
@@ -190,7 +190,7 @@ class AirtableInTest {
     }
   }
 
-  // ---------------------------------------------------------------- no repeat, no loss
+  // no repeat, no loss
 
   @Test
   void aRestartLosesAndRepeatsNothing() {
@@ -344,7 +344,7 @@ class AirtableInTest {
     }
   }
 
-  // ---------------------------------------------------------------- trouble, in words
+  // trouble, in words
 
   @Test
   void aLastModifiedFieldThatIsNotThereIsAnAlarmFromTheFirstPollAndHealsOnceItIsThere() {

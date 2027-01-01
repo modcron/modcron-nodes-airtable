@@ -186,7 +186,7 @@ final class AirtableApi implements AutoCloseable {
     return http.scrub(text);
   }
 
-  // ---------------------------------------------------------------- addresses
+  // addresses
 
   /** Percent-encodes a text for a path segment or a query part. */
   static String enc(String s) {
@@ -242,7 +242,7 @@ final class AirtableApi implements AutoCloseable {
     return q.toString();
   }
 
-  // ---------------------------------------------------------------- the base
+  // the base
 
   /**
    * The id of a base given by id or by name. A name is looked up with Airtable's list of bases (the
@@ -308,7 +308,7 @@ final class AirtableApi implements AutoCloseable {
     return call(KitRequest.get("/v0/meta/whoami"), null);
   }
 
-  // ---------------------------------------------------------------- records
+  // records
 
   /** One page of records: {records: [...], offset?}. */
   JsonNode list(String base, String table, List<String[]> params) throws NodeError {
