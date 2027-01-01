@@ -10,7 +10,7 @@ import java.util.Map;
 import tools.jackson.databind.JsonNode;
 
 /**
- * The cap test's work, run by {@link LimitTest} in a JVM of its own at 128 MB, the smallest server:
+ * The cap test's work, run by {@link LimitTest} in a JVM of its own at 128 MB, a small server:
  * two lists at once, in a real engine with working memory sized as a server sizes it ({@link
  * SmallServer}), against a stand-in that makes its pages as they are asked for. By default each is
  * a table of just under the node's cap ({@link Airtable#RESULT_CHARS} of text): more than the share
